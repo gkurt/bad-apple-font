@@ -150,7 +150,7 @@
     }
     if (typed) {
       screen.value = auto
-      show(withoutPeriods(auto) || auto)
+      show(auto)
     }
     if (frame < 0) { next = keys.length; return pause() }
     timer = requestAnimationFrame(tick)
