@@ -17,12 +17,14 @@
   h1 { margin: 0; font-size: 1.5rem; line-height: 1.3; letter-spacing: -.02em }
   header p { margin: 0; color: var(--dim) }
 
-  #stage { position: relative; height: var(--size) }
+  /* The stage keeps its height, so the controls stay put when the picture shrinks. */
+  #stage { position: relative; display: grid; place-items: center; height: var(--size) }
+  #frame { --font: calc(var(--size) * var(--zoom, 1)); position: relative; width: calc(var(--font) * 1.3334); height: var(--font) }
   #screen { display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; background: #fff; color: #000;
-            font: var(--size)/1 LyricVideo; resize: none; overflow: hidden; white-space: pre; caret-color: transparent }
+            font: var(--font)/1 LyricVideo; resize: none; overflow: hidden; white-space: pre; caret-color: transparent }
   /* The picture ends mid-pixel, which leaves a pale line around dark scenes. Cover it. */
-  #stage::after { content: ""; position: absolute; inset: -1px; border: 3px solid #000; pointer-events: none }
-  #stage:has(#screen:focus-visible) { outline: 2px solid #666; outline-offset: 3px }
+  #frame::after { content: ""; position: absolute; inset: -1px; border: 2px solid #000; pointer-events: none }
+  #frame:has(#screen:focus-visible) { outline: 2px solid #666; outline-offset: 3px }
   #intro { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .9rem; color: #000; pointer-events: none }
   #intro button { pointer-events: auto; padding: .7em 1.6em; border: 0; border-radius: 99px; background: #000; color: #fff; font: 600 1.15rem system-ui, sans-serif; cursor: pointer }
   #intro button:focus-visible { outline-color: #000 }
@@ -33,6 +35,9 @@
   #controls button { min-width: 6em; padding: .45em 1em; border: 1px solid #555; border-radius: 99px; background: none; color: #fff; font: inherit; cursor: pointer }
   #controls button:enabled:hover { border-color: #fff }
   #controls button:disabled { opacity: .4; cursor: default }
+  #controls #sizes { display: flex; align-items: center; gap: .4rem }
+  #controls #sizes button { min-width: 0; width: 2.3em; padding: .45em 0 }
+  #size { min-width: 3.6em; text-align: center; color: var(--dim); font-variant-numeric: tabular-nums }
   #controls label { display: flex; align-items: center; gap: .5em; margin-left: auto; color: var(--dim); cursor: pointer }
   #controls input { width: 1.1em; height: 1.1em; margin: 0; accent-color: #fff }
 
@@ -58,7 +63,7 @@
 </header>
 <main>
   <div id="stage">
-    <textarea id="screen" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Type the lyrics here"></textarea>
+    <div id="frame"><textarea id="screen" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Type the lyrics here"></textarea></div>
     <div id="intro">
       <button id="begin" disabled>Loading…</button>
       <p id="hint">or click here and type the lyrics yourself</p>
@@ -68,7 +73,10 @@
     <button id="play" disabled>Play</button>
     <button id="restart" disabled>Start over</button>
     <button id="open" hidden>Lyrics</button>
-    <label title="Types a period for every frame between the letters"><input type="checkbox" id="smooth"> Smooth video, using periods</label>
+    <div id="sizes" role="group" aria-label="Font size">
+      <button id="smaller" aria-label="Smaller">−</button><output id="size"></output><button id="larger" aria-label="Larger">+</button>
+    </div>
+    <label title="Types a period for every frame between the letters"><input type="checkbox" id="smooth"> Smooth video</label>
   </div>
   <div id="typed"></div>
 </main>
@@ -94,6 +102,9 @@
   let auto = ""     // what Play has typed so far
   let timer = 0, due = 0
 
+  const ZOOMS = [1, .7, .5, .35, .25, .15, .1, .05]
+  let zoom = 0
+
   const withoutPeriods = text => text.replaceAll(".", "")
   const smooth = () => $("smooth").checked || !hasLyrics
   const show = text => { $("typed").textContent = text }
@@ -102,6 +113,16 @@
     $("play").textContent = timer ? "Pause" : next && next < keys.length && screen.value === auto ? "Resume" : "Play"
     $("restart").disabled = !screen.value
     $("intro").hidden = !!screen.value || !!timer
+    resize()
+  }
+
+  const resize = () => {
+    // The start button needs the full-size picture behind it.
+    const waiting = !$("intro").hidden
+    $("frame").style.setProperty("--zoom", waiting ? 1 : ZOOMS[zoom])
+    $("smaller").disabled = waiting || zoom === ZOOMS.length - 1
+    $("larger").disabled = waiting || zoom === 0
+    $("size").textContent = `${Math.round(parseFloat(getComputedStyle(screen).fontSize))} px`
   }
 
   // The next frame Play goes to, or -1 when it is finished.
@@ -133,7 +154,7 @@
     }
     if (frame < 0) { next = keys.length; return pause() }
     timer = requestAnimationFrame(tick)
-    if (typed) refresh()
+    if (typed && $("restart").disabled) refresh()
   }
 
   const start = () => {
@@ -152,8 +173,12 @@
   $("close").onclick = () => $("lyrics").close()
   // The dialog's children cover it, so a click on the dialog itself is on the backdrop.
   $("lyrics").onclick = event => { if (event.target === $("lyrics")) $("lyrics").close() }
+  $("smaller").onclick = () => { zoom++; resize() }
+  $("larger").onclick = () => { zoom--; resize() }
+  addEventListener("resize", resize)
   $("smooth").onchange = () => { due = performance.now() }
   screen.addEventListener("input", () => { pause(); show(screen.value) })
+  refresh()
 
   const loadKeys = async () => {
     const response = await fetch(url.replace(/\.\w+$/, ".txt"))
