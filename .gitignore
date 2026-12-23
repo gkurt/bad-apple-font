@@ -1,0 +1,5 @@
+.venv/
+dist/
+input/
+__pycache__/
+.pytest_cache/

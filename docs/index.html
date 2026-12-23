@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Bad Apple!! as a font</title>
+<meta name="description" content="A font that plays the Bad Apple!! video as you type.">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 1rem;
+         background: #ddd; color: #111; font: 16px system-ui }
+  #screen { font: min(60vh, 66vw)/1 LyricVideo; width: 1.3334em; height: 1em; box-sizing: content-box; padding: 0;
+            border: 0; background: #fff; color: #000; resize: none; overflow: hidden; white-space: pre; caret-color: transparent }
+  #typed { width: min(80vh, 88vw); min-height: 3em; overflow-wrap: anywhere }
+  button { font: inherit; padding: .4em 1em }
+</style>
+<textarea id="screen" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Type the lyrics here" autofocus></textarea>
+<div><button id="play" disabled>Loading…</button> <button id="clear">Clear</button></div>
+<div id="typed">Press Play, or type the lyrics yourself. “.” plays the next frame.</div>
+<script>
+  const FPS = 30
+  const $ = id => document.getElementById(id), screen = $("screen"), play = $("play")
+  const url = new URLSearchParams(location.search).get("font") ?? "font.woff2"
+
+  // One key per video frame, with spaces and punctuation attached to the key they precede.
+  let keys = [], next = 0, auto = "", timer = 0
+
+  const show = text => { $("typed").textContent = text.slice(-300) }
+  const label = () => { play.textContent = timer ? "Pause" : next && next < keys.length && screen.value === auto ? "Resume" : "Play" }
+  const pause = () => { cancelAnimationFrame(timer); timer = 0; label() }
+
+  const start = () => {
+    // Carry on after a pause, but start over if the text was changed meanwhile.
+    if (screen.value !== auto || next >= keys.length) next = 0, auto = ""
+    const origin = performance.now() - next * 1000 / FPS
+    const tick = now => {
+      const due = Math.min(Math.floor((now - origin) * FPS / 1000) + 1, keys.length)
+      if (due > next) {
+        auto += keys.slice(next, due).join("")
+        next = due
+        screen.value = auto
+        show(auto.replaceAll(".", "") || "…")
+      }
+      if (next < keys.length) timer = requestAnimationFrame(tick)
+      else pause()
+    }
+    timer = requestAnimationFrame(tick)
+    label()
+  }
+
+  play.onclick = () => timer ? pause() : start()
+  $("clear").onclick = () => { screen.value = auto = ""; next = 0; pause(); show(""); screen.focus() }
+  screen.addEventListener("input", () => { pause(); show(screen.value) })
+
+  const loadKeys = async () => {
+    const response = await fetch(url.replace(/\.\w+$/, ".txt"))
+    if (!response.ok) throw new Error(response.status)
+    keys = (await response.text()).match(/[^.\p{L}]*[.\p{L}]/gu) ?? []
+  }
+  const loadFont = async () => document.fonts.add(await new FontFace("LyricVideo", `url(${JSON.stringify(url)})`).load())
+  loadFont().then(loadKeys).then(
+    () => { play.disabled = false; label() },
+    () => { play.textContent = "Play"; show(`Could not load ${url} and its key file.`) })
+</script>
+</html>
