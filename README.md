@@ -16,12 +16,13 @@ uv run build.py input/video.mp4 input/lyrics.lrc
 
 The lyrics file is optional: without it, letters do nothing and only `.` plays the video.
 This needs `ffmpeg` on the PATH and writes `dist/font.ttf`, `dist/font.woff2` and
-`dist/font.txt`, the keys that the page's Play button types: one per video frame.
+`dist/font.txt`, the keys for the page's Play button: one per video frame.
+Play types only the letters, unless “Smooth video” is ticked, which types the periods too.
 To try it, run `python -m http.server 8123 --bind 127.0.0.1` and open
 `http://localhost:8123/docs/?font=../dist/font.woff2`.
 
 GitHub Pages serves `docs/`. To publish a build, copy `font.woff2` and `font.txt` there.
-The published `docs/font.txt` is dots only: it plays the video without spelling out the lyrics.
+A `font.txt` of only periods plays the video without lyrics.
 
 Lyrics format (`uv run demo.py` writes an original example to `input/demo.lrc`):
 
@@ -58,4 +59,4 @@ and tighten the timing. An empty stamp ends a phrase. No letter takes over 0.4 s
 
 The published font is traced from the Bad Apple!! shadow-art video (Touhou Project fan work).
 The song is by ZUN, arranged by Masayoshi Minoshima, with lyrics by Haruka and vocals by nomico.
-All rights stay with their owners. The source video and lyrics are not in this repository.
+All rights stay with their owners. The source video is not in this repository.
