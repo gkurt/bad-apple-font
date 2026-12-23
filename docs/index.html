@@ -5,7 +5,8 @@
 <title>Bad Apple!! as a font</title>
 <meta name="description" content="A font that plays the Bad Apple!! video as you type.">
 <style>
-  body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 1rem;
+  html { scrollbar-gutter: stable }
+  body { margin: 0; display: grid; justify-items: center; gap: 1rem; padding: 12vh 0 2rem;
          background: #ddd; color: #111; font: 16px system-ui }
   #screen { font: min(60vh, 66vw)/1 LyricVideo; width: 1.3334em; height: 1em; box-sizing: content-box; padding: 0;
             border: 0; background: #fff; color: #000; resize: none; overflow: hidden; white-space: pre; caret-color: transparent }
@@ -23,7 +24,7 @@
   // One key per video frame, with spaces and punctuation attached to the key they precede.
   let keys = [], next = 0, auto = "", timer = 0
 
-  const show = text => { $("typed").textContent = text.slice(-300) }
+  const show = text => { $("typed").textContent = text }
   const label = () => { play.textContent = timer ? "Pause" : next && next < keys.length && screen.value === auto ? "Resume" : "Play" }
   const pause = () => { cancelAnimationFrame(timer); timer = 0; label() }
 
@@ -37,7 +38,8 @@
         auto += keys.slice(next, due).join("")
         next = due
         screen.value = auto
-        show(auto.replaceAll(".", "") || "…")
+        // The dots between letters are only there for timing, so leave them out of the lyrics.
+        show(auto.replaceAll(".", "") || auto)
       }
       if (next < keys.length) timer = requestAnimationFrame(tick)
       else pause()
